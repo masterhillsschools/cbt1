@@ -1,0 +1,2 @@
+
+export const ANTI_CHEAT_VIOLATION_LIMIT = 3;
