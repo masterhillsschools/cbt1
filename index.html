@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MasterHills CBT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class', // Enable dark mode based on class
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: 'var(--color-primary-50, #eff6ff)',
+                            100: 'var(--color-primary-100, #dbeafe)',
+                            200: 'var(--color-primary-200, #bfdbfe)',
+                            500: 'var(--color-primary-500, #3b82f6)',
+                            600: 'var(--color-primary-600, #2563eb)',
+                            700: 'var(--color-primary-700, #1d4ed8)',
+                        },
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        fadeInRight: {
+                            '0%': { opacity: '0', transform: 'translateX(20px)' },
+                            '100%': { opacity: '1', transform: 'translateX(0)' },
+                        },
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'fade-in-fast': 'fadeIn 0.3s ease-out',
+                        'fade-in-right': 'fadeInRight 0.5s ease-out',
+                    },
+                },
+            },
+        };
+    </script>
+<link rel="stylesheet" href="/index.css">
+    <script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react-dom": "https://aistudiocdn.com/react-dom@^19.2.0",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/"
+  }
+}
+</script>
+  <script type="module" crossorigin src="/cbt1/assets/index-CdhvntDV.js"></script>
+</head>
+<body>
+    <div id="root"></div>
+
+</body>
+</html>
