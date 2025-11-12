@@ -1,4 +1,5 @@
 
+
 export enum Role {
     ADMIN = 'admin',
     TEACHER = 'teacher',
@@ -60,6 +61,8 @@ export interface Exam {
 }
 
 export interface Token {
+    // FIX: Added 'id' property to make the Token type consistent with other Firestore-backed models.
+    id: string;
     token: string;
     examId: string;
     studentId: string;

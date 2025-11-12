@@ -1,5 +1,7 @@
 
 
+
+
 import React, { useState, useEffect, useCallback, useRef, ChangeEvent, useMemo } from 'react';
 import { api } from '../../services/api';
 import { User, Role, Exam, Token, TokenStatus } from '../../types';
@@ -605,6 +607,10 @@ const ManageBrandingAndBackground: React.FC = () => {
     const { school, updateSchool } = useSchool();
     const { addToast } = useToast();
     const [isSaving, setIsSaving] = useState(false);
+    
+    const [logoFile, setLogoFile] = useState<File | null>(null);
+    const [logoPreview, setLogoPreview] = useState<string | null>(school?.logoUrl || null);
+    
     const [backgroundFile, setBackgroundFile] = useState<File | null>(null);
     const [backgroundPreview, setBackgroundPreview] = useState<string | null>(school?.backgroundUrl || null);
 
@@ -616,11 +622,37 @@ const ManageBrandingAndBackground: React.FC = () => {
         { name: 'Purple', hex: '#9333ea' }, { name: 'Pink', hex: '#db2777' },
     ];
 
+    const handleLogoFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files[0]) {
+            const file = e.target.files[0];
+            if (file.size > 1 * 1024 * 1024) {
+                addToast({ id: 'logo-size-err', type: 'error', title: 'File too large', message: 'Logo image must be under 1MB.' });
+                return;
+            }
+            setLogoFile(file);
+            setLogoPreview(URL.createObjectURL(file));
+        }
+    };
+
+    const handleLogoSave = async () => {
+        if (!logoFile) return;
+        setIsSaving(true);
+        try {
+            const logoUrl = await api.uploadSchoolLogo(logoFile);
+            await updateSchool({ logoUrl });
+            addToast({id: 'logo-ok', type: 'success', title: 'Logo Updated', message: 'The new school logo has been saved.'});
+            setLogoFile(null);
+        } catch (error: any) {
+            addToast({id: 'logo-err', type: 'error', title: 'Upload Failed', message: error.message || 'The logo image could not be saved.'});
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
     const handleColorSelect = async (color: string | undefined) => {
         setIsSaving(true);
         try {
             await updateSchool({ themeColor: color });
-            // Fix: Add missing 'message' property to satisfy ToastData type.
             addToast({ id: 'theme-updated', type: 'success', title: 'Theme Updated', message: 'The primary color theme has been updated.' });
         } catch (error: any) {
             addToast({ id: 'theme-update-err', type: 'error', title: 'Error', message: 'Could not update theme.' });
@@ -643,11 +675,9 @@ const ManageBrandingAndBackground: React.FC = () => {
         try {
             const backgroundUrl = await api.uploadBackgroundImage(backgroundFile);
             await updateSchool({ backgroundUrl });
-            // Fix: Add missing 'message' property to satisfy ToastData type.
             addToast({id: 'bg-ok', type: 'success', title: 'Background Updated', message: 'The new background has been saved.'});
             setBackgroundFile(null);
         } catch (error) {
-            // Fix: Add missing 'message' property to satisfy ToastData type.
             addToast({id: 'bg-err', type: 'error', title: 'Upload Failed', message: 'The background image could not be saved.'});
         } finally {
             setIsSaving(false);
@@ -658,11 +688,9 @@ const ManageBrandingAndBackground: React.FC = () => {
         setIsSaving(true);
         try {
             await updateSchool({ backgroundUrl: null });
-            // Fix: Add missing 'message' property to satisfy ToastData type.
             addToast({id: 'bg-remove-ok', type: 'success', title: 'Background Removed', message: 'The background has been removed.'});
             setBackgroundPreview(null);
         } catch (error) {
-             // Fix: Add missing 'message' property to satisfy ToastData type.
              addToast({id: 'bg-remove-err', type: 'error', title: 'Error', message: 'Failed to remove the background.'});
         } finally {
             setIsSaving(false);
@@ -675,21 +703,39 @@ const ManageBrandingAndBackground: React.FC = () => {
         <div className="p-6 bg-white/70 dark:bg-gray-800/70 backdrop-blur-md rounded-xl shadow-2xl border border-white/20 dark:border-gray-700/40">
             <h3 className="text-xl font-semibold mb-6">Theme & Branding</h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div>
-                    <h4 className="font-semibold mb-2">Manage Background</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">Upload a custom background image for the entire application.</p>
-                    <Input type="file" onChange={handleFileChange} accept="image/*" />
-                    {backgroundPreview && (
-                        <div className="mt-4 space-y-3">
-                            <p className="text-sm font-medium">Preview:</p>
-                            <img src={backgroundPreview} alt="Background preview" className="w-full h-32 object-cover rounded-lg shadow-md" />
-                            <div className="flex space-x-2">
-                                {backgroundFile && <Button onClick={handleBackgroundSave} isLoading={isSaving} size="sm">Save New Background</Button>}
-                                {school?.backgroundUrl && <Button onClick={handleBackgroundRemove} isLoading={isSaving} variant="danger" size="sm">Remove</Button>}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div className="space-y-8">
+                    <div>
+                        <h4 className="font-semibold mb-2">Manage Logo</h4>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">Upload a custom logo for the school (max 1MB).</p>
+                        <Input type="file" onChange={handleLogoFileChange} accept="image/png, image/jpeg, image/svg+xml" />
+                        {logoPreview && (
+                            <div className="mt-4 space-y-3">
+                                <p className="text-sm font-medium">Preview:</p>
+                                <div className="p-4 bg-gray-200 dark:bg-gray-700 rounded-lg flex justify-center items-center">
+                                    <img src={logoPreview} alt="Logo preview" className="h-16 w-auto object-contain" />
+                                </div>
+                                <div className="flex space-x-2">
+                                    {logoFile && <Button onClick={handleLogoSave} isLoading={isSaving} size="sm">Save New Logo</Button>}
+                                </div>
                             </div>
-                        </div>
-                    )}
+                        )}
+                    </div>
+                    <div>
+                        <h4 className="font-semibold mb-2">Manage Background</h4>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">Upload a custom background image for the entire application.</p>
+                        <Input type="file" onChange={handleFileChange} accept="image/*" />
+                        {backgroundPreview && (
+                            <div className="mt-4 space-y-3">
+                                <p className="text-sm font-medium">Preview:</p>
+                                <img src={backgroundPreview} alt="Background preview" className="w-full h-32 object-cover rounded-lg shadow-md" />
+                                <div className="flex space-x-2">
+                                    {backgroundFile && <Button onClick={handleBackgroundSave} isLoading={isSaving} size="sm">Save New Background</Button>}
+                                    {school?.backgroundUrl && <Button onClick={handleBackgroundRemove} isLoading={isSaving} variant="danger" size="sm">Remove</Button>}
+                                </div>
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 <div>

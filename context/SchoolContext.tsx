@@ -4,8 +4,7 @@ import { School } from '../types';
 
 interface SchoolContextType {
   school: School | null;
-  setSchool: (school: School) => void;
-  updateSchool: (data: Partial<Omit<School, 'name'>>) => void;
+  updateSchool: (data: Partial<Omit<School, 'name'>>) => Promise<void>;
   clearSchool: () => void;
   isLoading: boolean;
 }
@@ -17,52 +16,34 @@ export const SchoolProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const initializeSchool = () => {
-      const persistentSchool = localStorage.getItem('school');
-      if (persistentSchool) {
-        try {
-          const schoolData: School = JSON.parse(persistentSchool);
-          setSchoolState(schoolData);
-          api.setSchool(schoolData.name);
-        } catch (e) {
-          console.error("Failed to parse school data from localStorage", e);
-          localStorage.removeItem('school');
-        }
+    const initializeSchool = async () => {
+      try {
+        const schoolData = await api.getSchool();
+        setSchoolState(schoolData);
+      } catch (e) {
+        console.error("Failed to load school data", e);
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     };
-
+    
     setIsLoading(true);
     initializeSchool();
   }, []);
-
-  const setSchool = useCallback((schoolToSet: School) => {
-    setSchoolState(schoolToSet);
-    api.setSchool(schoolToSet.name);
-    // Persist school selection across all sessions.
-    localStorage.setItem('school', JSON.stringify(schoolToSet));
-  }, []);
   
   const updateSchool = useCallback(async (data: Partial<Omit<School, 'name'>>) => {
-      if (!school) return;
-      
-      const updatedSchoolData = await api.updateSchool(school.name, data);
-      
+      const updatedSchoolData = await api.updateSchool(data);
       setSchoolState(updatedSchoolData);
-      localStorage.setItem('school', JSON.stringify(updatedSchoolData));
-  }, [school]);
-
-  const clearSchool = useCallback(() => {
-    setSchoolState(null);
-    api.setSchool(null);
-    localStorage.removeItem('school');
-    // Also clear user on school change for security
-    sessionStorage.removeItem('user');
-    localStorage.removeItem('user');
-    window.location.reload(); // Reload to reset auth state
   }, []);
   
-  const value = { school, setSchool, clearSchool, isLoading, updateSchool };
+  const clearSchool = useCallback(() => {
+    // This is used for the hard reset functionality.
+    // It will clear the state, and the AuthProvider will handle logging out the user
+    // and effectively forcing a page reload/re-initialization.
+    setSchoolState(null);
+  }, []);
+
+  const value = { school, isLoading, updateSchool, clearSchool };
 
   return (
     <SchoolContext.Provider value={value}>

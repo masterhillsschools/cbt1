@@ -1,78 +1,59 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MasterHills CBT</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    :root {
-      --color-primary-50: #eef2ff;
-      --color-primary-100: #e0e7ff;
-      --color-primary-200: #c7d2fe;
-      --color-primary-300: #a5b4fc;
-      --color-primary-400: #818cf8;
-      --color-primary-500: #6366f1;
-      --color-primary-600: #4f46e5;
-      --color-primary-700: #4338ca;
-      --color-primary-800: #3730a3;
-      --color-primary-900: #312e81;
-    }
-    /* Body background is now handled by the App component to allow for dynamic theming */
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-in {
-      opacity: 0; /* Start invisible for staggered animations */
-      animation: fadeIn 0.5s ease-in-out forwards;
-    }
-    @keyframes fadeInRight {
-      from { opacity: 0; transform: translateX(20px); }
-      to { opacity: 1; transform: translateX(0); }
-    }
-    .animate-fade-in-right {
-      animation: fadeInRight 0.4s ease-in-out forwards;
-    }
-  </style>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MasterHills CBT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class', // Enable dark mode based on class
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: 'var(--color-primary-50, #eff6ff)',
+                            100: 'var(--color-primary-100, #dbeafe)',
+                            200: 'var(--color-primary-200, #bfdbfe)',
+                            500: 'var(--color-primary-500, #3b82f6)',
+                            600: 'var(--color-primary-600, #2563eb)',
+                            700: 'var(--color-primary-700, #1d4ed8)',
+                        },
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        fadeInRight: {
+                            '0%': { opacity: '0', transform: 'translateX(20px)' },
+                            '100%': { opacity: '1', transform: 'translateX(0)' },
+                        },
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'fade-in-fast': 'fadeIn 0.3s ease-out',
+                        'fade-in-right': 'fadeInRight 0.5s ease-out',
+                    },
+                },
+            },
+        };
+    </script>
 <link rel="stylesheet" href="/index.css">
 </head>
 <body>
-  <div id="root"></div>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            primary: {
-              50: 'var(--color-primary-50)',
-              100: 'var(--color-primary-100)',
-              200: 'var(--color-primary-200)',
-              300: 'var(--color-primary-300)',
-              400: 'var(--color-primary-400)',
-              500: 'var(--color-primary-500)',
-              600: 'var(--color-primary-600)',
-              700: 'var(--color-primary-700)',
-              800: 'var(--color-primary-800)',
-              900: 'var(--color-primary-900)',
-            }
-          }
-        }
-      }
-    }
-  </script>
-  <script type="importmap">
+    <div id="root"></div>
+    <script type="importmap">
 {
   "imports": {
-    "react": "https://aistudiocdn.com/react@19.2.0",
-    "react-dom/client": "https://aistudiocdn.com/react-dom@19.2.0/client",
-    "react-dom": "https://aistudiocdn.com/react-dom@19.2.0",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
     "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
-    "react/": "https://aistudiocdn.com/react@^19.2.0/",
-    "firebase/": "https://aistudiocdn.com/firebase@^12.5.0/"
+    "react-dom": "https://aistudiocdn.com/react-dom@^19.2.0",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/"
   }
 }
 </script>
-  <script type="module" src="/index.tsx"></script>
+    <script type="module" src="index.tsx"></script>
+<script type="module" src="/index.tsx"></script>
 </body>
 </html>

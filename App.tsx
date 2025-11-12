@@ -1,174 +1,86 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from './hooks/useAuth';
-import { Role, StudentExamSession } from './types';
+import { useSchool } from './context/SchoolContext';
 import LoginPage from './components/auth/LoginPage';
-import SchoolSetupPage from './components/auth/SchoolSetupPage';
 import AdminDashboard from './components/admin/AdminDashboard';
 import TeacherDashboard from './components/teacher/TeacherDashboard';
 import StudentDashboard from './components/student/StudentDashboard';
-import Header from './components/common/Header';
 import Spinner from './components/common/Spinner';
+import { Role, StudentExamSession } from './types';
+import Header from './components/common/Header';
 import ExamTaker from './components/student/ExamTaker';
-import { useSchool } from './context/SchoolContext';
-import { getDominantColor, generatePalette } from './utils/colorUtils';
-import { api } from './services/api';
-
-// This component dynamically sets the theme based on the school's logo.
-const ThemeManager: React.FC = () => {
-    const { school } = useSchool();
-
-    useEffect(() => {
-        const defaultPalette = generatePalette('#4f46e5'); // Default: indigo-600
-
-        const applyTheme = (palette: Record<string, string> | null) => {
-            const root = document.documentElement;
-            const theme = palette || defaultPalette;
-            if (theme) {
-                Object.keys(theme).forEach(key => {
-                    root.style.setProperty(`--color-primary-${key}`, theme[key]);
-                });
-            }
-        };
-
-        if (school?.themeColor) {
-            const palette = generatePalette(school.themeColor);
-            applyTheme(palette);
-        } else if (school?.logoUrl) {
-            getDominantColor(school.logoUrl)
-                .then(dominantColor => {
-                    const palette = generatePalette(dominantColor);
-                    applyTheme(palette);
-                })
-                .catch(error => {
-                    console.error("Failed to generate theme from logo:", error);
-                    applyTheme(defaultPalette);
-                });
-        } else {
-            // No school selected or no theme preference, apply default theme
-            applyTheme(defaultPalette);
-        }
-    }, [school]);
-
-    return null; // This component doesn't render anything
-};
-
-const DynamicBackground: React.FC = () => {
-    const { school } = useSchool();
-
-    // Prioritize custom background, then logo, then solid color.
-    const backgroundStyle = {
-        backgroundImage: school?.backgroundUrl ? `url(${school.backgroundUrl})` : (school?.logoUrl ? `url(${school.logoUrl})` : 'none'),
-    };
-
-    // Apply less blur to the custom background, more to the logo fallback.
-    const backdropClass = school?.backgroundUrl ? "backdrop-blur-sm" : "backdrop-blur-2xl";
-
-    return (
-        <>
-            {school?.backgroundUrl || school?.logoUrl ? (
-                <div 
-                    className="fixed inset-0 -z-10 bg-cover bg-center transition-all duration-500"
-                    style={backgroundStyle}
-                >
-                    {/* Overlay for tint to ensure readability */}
-                    <div className={`absolute inset-0 bg-white/70 dark:bg-gray-900/70 ${backdropClass}`}></div>
-                </div>
-            ) : (
-                // Fallback solid color background if no logo or background is present
-                <div className="fixed inset-0 -z-10 bg-primary-200 dark:bg-primary-900"></div>
-            )}
-        </>
-    );
-};
-
+import { applyThemeColor } from './utils/colorUtils';
 
 const App: React.FC = () => {
-  const { user, isLoading: isAuthLoading } = useAuth();
-  const { isLoading: isSchoolLoading } = useSchool();
-  const [studentExamSession, setStudentExamSession] = useState<StudentExamSession | null>(null);
-  
-  const [isInitialSetupDone, setIsInitialSetupDone] = useState<boolean | null>(null);
+    const { user, isLoading: isAuthLoading } = useAuth();
+    const { school, isLoading: isSchoolLoading } = useSchool();
+    const [examSession, setExamSession] = useState<StudentExamSession | null>(null);
 
-  useEffect(() => {
-    const checkInitialSetup = async () => {
-        try {
-            const schools = await api.getRegisteredSchools();
-            setIsInitialSetupDone(schools.length > 0);
-        } catch {
-            setIsInitialSetupDone(false);
+    useEffect(() => {
+        // Apply the school's theme color whenever it changes
+        if (school?.themeColor) {
+            applyThemeColor(school.themeColor);
+        } else {
+            // Reset to default if no color is set
+            applyThemeColor(null);
         }
+    }, [school?.themeColor]);
+
+    const handleStartExam = (sessionData: StudentExamSession) => {
+        setExamSession(sessionData);
     };
-    checkInitialSetup();
-  }, []);
 
-  const handleStartExamSession = (sessionData: StudentExamSession) => {
-    setStudentExamSession(sessionData);
-  };
-  
-  const handleExamFinish = () => {
-    setStudentExamSession(null);
-  };
+    const handleEndExam = () => {
+        setExamSession(null);
+    };
 
-  const renderLogin = () => {
-      // On first load, only the admin domain can set up the school
-      if (isInitialSetupDone === false) {
-          return <SchoolSetupPage onSetupComplete={() => setIsInitialSetupDone(true)} />;
-      }
+    const renderContent = () => {
+        if (isAuthLoading || isSchoolLoading) {
+            return (
+                <div className="flex justify-center items-center h-screen">
+                    <Spinner size="lg" />
+                </div>
+            );
+        }
 
-      // After setup, show the unified login page
-      return <LoginPage />;
-  };
+        if (examSession) {
+            return <ExamTaker exam={examSession.exam} questions={examSession.questions} attempt={examSession.attempt} onForceSubmit={handleEndExam} />;
+        }
+        
+        if (!school || !user) {
+            return <LoginPage />;
+        }
 
-  const renderContent = () => {
-    if (user) {
-      if (user.role === Role.STUDENT && studentExamSession) {
         return (
-          <ExamTaker 
-            exam={studentExamSession.exam}
-            questions={studentExamSession.questions}
-            attempt={studentExamSession.attempt}
-            onForceSubmit={handleExamFinish}
-          />
+            <div className="container mx-auto p-4 sm:p-6 lg:p-8">
+                {
+                    {
+                        [Role.ADMIN]: <AdminDashboard />,
+                        [Role.TEACHER]: <TeacherDashboard />,
+                        [Role.STUDENT]: <StudentDashboard onStartExamSession={handleStartExam} />,
+                    }[user.role]
+                }
+            </div>
         );
-      }
+    };
 
-      switch (user.role) {
-        case Role.ADMIN:
-          return <AdminDashboard />;
-        case Role.TEACHER:
-          return <TeacherDashboard />;
-        case Role.STUDENT:
-          return <StudentDashboard onStartExamSession={handleStartExamSession} />;
-        default:
-          return renderLogin();
-      }
-    }
-    return renderLogin();
-  };
-
-  if (isAuthLoading || isSchoolLoading || isInitialSetupDone === null) {
     return (
-      <div className="relative min-h-screen flex justify-center items-center">
-        <DynamicBackground />
-        <ThemeManager />
-        <Spinner size="lg" />
-      </div>
+        <div 
+          className="min-h-screen bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300"
+          style={{
+            backgroundImage: school?.backgroundUrl ? `url(${school.backgroundUrl})` : 'none',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            backgroundAttachment: 'fixed'
+          }}
+        >
+          <div className="min-h-screen bg-gray-100/50 dark:bg-gray-900/50 backdrop-blur-sm">
+            {user && school && !examSession && <Header />}
+            {renderContent()}
+          </div>
+        </div>
     );
-  }
-  
-  const showHeader = user && !studentExamSession;
-
-  return (
-    <div className="relative min-h-screen text-gray-900 dark:text-gray-100">
-      <DynamicBackground />
-      <ThemeManager />
-      {showHeader && <Header />}
-      <main className={showHeader ? "container mx-auto p-4 sm:p-6 lg:p-8" : ""}>
-        {renderContent()}
-      </main>
-    </div>
-  );
 };
 
 export default App;
